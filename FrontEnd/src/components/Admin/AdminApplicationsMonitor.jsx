@@ -5,24 +5,21 @@ export default function ApplicationsMonitor() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Control Engine Filtering States
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [minScore, setMinScore] = useState(0);
 
-  // Focus Drawer Target State
   const [activeDrawerApp, setActiveDrawerApp] = useState(null);
 
   useEffect(() => {
     fetchApplicationsPipeline();
-  }, [statusFilter]); // Reload query when absolute status constraints shift
+  }, [statusFilter]); 
 
   const fetchApplicationsPipeline = async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem("token");
       
-      // Dynamic query assembler targeting backend routes parameters mapping
       let url = `/api/admin/applications?status=${statusFilter}`;
       if (minScore > 0) {
         url += `&scoreMin=${minScore}`;
@@ -45,28 +42,23 @@ export default function ApplicationsMonitor() {
     }
   };
 
-  // Safe Client-side text verification stream mapping
   const sortedAndFilteredPool = applications.filter((app) => {
     const candidateName = app.applicantId?.name?.toLowerCase() || "";
     const jobTitle = app.jobId?.title?.toLowerCase() || "";
     const matchText = candidateName.includes(search.toLowerCase()) || jobTitle.includes(search.toLowerCase());
     
-    // Fallback protection filter check against dynamic range tracking
     const currentScore = app.aiAnalysis?.aiScore ?? app.aiScore ?? 0;
     return matchText && currentScore >= minScore;
   });
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 relative min-h-screen">
-      {/* Module Description Matrix */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900 tracking-tight">AI Screening & Application Pipeline</h1>
         <p className="text-sm text-gray-500">Audit system-wide parsed metrics, range vectors, and real-time data queues.</p>
       </div>
 
-      {/* Control Filters Hub */}
       <div className="bg-white p-5 rounded-xl border border-gray-100 shadow-xs grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-        {/* Text Field Query Input */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-gray-500 uppercase">Search Identity</label>
           <input
@@ -78,7 +70,6 @@ export default function ApplicationsMonitor() {
           />
         </div>
 
-        {/* Pipeline Stage State Select */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-gray-500 uppercase">Pipeline Track Stage</label>
           <select
@@ -93,7 +84,6 @@ export default function ApplicationsMonitor() {
           </select>
         </div>
 
-        {/* AI Vector Threshold range slider slider controller */}
         <div className="space-y-1.5">
           <div className="flex justify-between items-center">
             <label className="text-xs font-semibold text-gray-500 uppercase">Min AI Engine Threshold</label>
@@ -114,7 +104,6 @@ export default function ApplicationsMonitor() {
         <div className="p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm">{error}</div>
       )}
 
-      {/* Main Table Flow Visual Grid Layout */}
       <div className="bg-white border border-gray-100 rounded-xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -138,6 +127,7 @@ export default function ApplicationsMonitor() {
                 </tr>
               ) : (
                 sortedAndFilteredPool.map((app) => {
+                  const hasAiData = app.aiAnalysis !== undefined || app.aiScore !== undefined;
                   const score = app.aiAnalysis?.aiScore ?? app.aiScore ?? 0;
                   return (
                     <tr key={app._id} className="hover:bg-gray-50/50 transition-colors">
@@ -150,20 +140,26 @@ export default function ApplicationsMonitor() {
                         <div className="text-xs text-gray-400">{app.jobId?.company}</div>
                       </td>
                       <td className="p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-16 bg-gray-100 rounded-full h-2 overflow-hidden hidden sm:block">
-                            <div 
-                              className={`h-full rounded-full ${score >= 80 ? "bg-emerald-500" : score >= 60 ? "bg-amber-500" : "bg-red-500"}`}
-                              style={{ width: `${score}%` }}
-                            />
+                        {hasAiData ? (
+                          <div className="flex items-center gap-3">
+                            <div className="w-16 bg-gray-100 rounded-full h-2 overflow-hidden hidden sm:block">
+                              <div 
+                                className={`h-full rounded-full ${score >= 80 ? "bg-emerald-500" : score >= 60 ? "bg-amber-500" : "bg-red-500"}`}
+                                style={{ width: `${score}%` }}
+                              />
+                            </div>
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded-sm ${
+                              score >= 80 ? "text-emerald-700 bg-emerald-50" : 
+                              score >= 60 ? "text-amber-700 bg-amber-50" : "text-red-700 bg-red-50"
+                            }`}>
+                              {score} Match Score
+                            </span>
                           </div>
-                          <span className={`text-xs font-bold px-2 py-0.5 rounded-sm ${
-                            score >= 80 ? "text-emerald-700 bg-emerald-50" : 
-                            score >= 60 ? "text-amber-700 bg-amber-50" : "text-red-700 bg-red-50"
-                          }`}>
-                            {score} Match Score
+                        ) : (
+                          <span className="text-xs font-medium text-gray-400 bg-gray-50 px-2 py-1 rounded-md border border-gray-100">
+                            ⚙️ Awaiting Engine Sync
                           </span>
-                        </div>
+                        )}
                       </td>
                       <td className="p-4">
                         <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium uppercase tracking-wider ${
@@ -176,7 +172,7 @@ export default function ApplicationsMonitor() {
                       <td className="p-4 text-right">
                         <button
                           onClick={() => setActiveDrawerApp(app)}
-                          className="text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all"
+                          className="text-xs font-medium text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-lg transition-all cursor-pointer"
                         >
                           View Analysis Drawer
                         </button>
@@ -190,12 +186,10 @@ export default function ApplicationsMonitor() {
         </div>
       </div>
 
-      {/* Slide-out Insights Analysis Details Drawer Component */}
       {activeDrawerApp && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-xs z-50 flex justify-end transition-opacity duration-300">
           <div className="bg-white w-full max-w-md h-full shadow-2xl p-6 flex flex-col justify-between overflow-y-auto animate-slide-in border-l border-gray-100">
             <div className="space-y-6">
-              {/* Drawer Top Header info wrapper */}
               <div className="flex justify-between items-start border-b border-gray-100 pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-gray-900">{activeDrawerApp.applicantId?.name || "Candidate Dossier"}</h3>
@@ -203,13 +197,12 @@ export default function ApplicationsMonitor() {
                 </div>
                 <button
                   onClick={() => setActiveDrawerApp(null)}
-                  className="text-gray-400 hover:text-gray-600 font-medium p-1 transition-colors"
+                  className="text-gray-400 hover:text-gray-600 font-medium p-1 transition-colors cursor-pointer"
                 >
                   ✕ Close
                 </button>
               </div>
 
-              {/* Core Analytics Scoring Index Metric */}
               <div className="bg-gray-50/70 p-4 rounded-xl border border-gray-100 text-center space-y-1">
                 <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Calculated Match Vector</div>
                 <div className="text-4xl font-extrabold text-blue-600 tracking-tight">
@@ -218,7 +211,6 @@ export default function ApplicationsMonitor() {
                 <p className="text-xs text-gray-500">Synthesized parsing engine matching cross check matrix log rules.</p>
               </div>
 
-              {/* Tagging Arrays Display Section Tokens block */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Identified Domain Competencies</h4>
                 <div className="flex flex-wrap gap-1.5">
@@ -229,25 +221,23 @@ export default function ApplicationsMonitor() {
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-gray-400 italic">No exact indexing token matches detected inside document.</span>
+                    <span className="text-xs text-gray-400 italic">No exact indexing token matches detected inside document. Waiting for AI Sync.</span>
                   )}
                 </div>
               </div>
 
-              {/* Text Assessment Explainability Blocks */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider">AI Extraction Summarized Text</h4>
                 <blockquote className="bg-amber-50/40 text-amber-900 border-l-4 border-amber-400 p-3 rounded-r-lg text-xs leading-relaxed italic">
-                  {activeDrawerApp.aiAnalysis?.explanation || "No deep processing explanation logs generated inside active database model instance."}
+                  {activeDrawerApp.aiAnalysis?.explanation || "Deep processing explanation logs are currently pending backend model synchronization."}
                 </blockquote>
               </div>
             </div>
 
-            {/* Bottom Panel Container Actions Close */}
             <div className="border-t border-gray-100 pt-4 mt-8">
               <button
                 onClick={() => setActiveDrawerApp(null)}
-                className="w-full bg-gray-900 text-white hover:bg-gray-800 text-sm font-medium py-2.5 rounded-xl transition-all"
+                className="w-full bg-gray-900 text-white hover:bg-gray-800 text-sm font-medium py-2.5 rounded-xl transition-all cursor-pointer"
               >
                 Done Auditing Profile
               </button>

@@ -2,6 +2,10 @@ import React from "react";
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from "react-router-dom";
 import "./App.css";
 
+// ================= PUBLIC COMPONENTS (NEW) =================
+import PublicLayout from "./components/Public/PublicLayout";
+import LandingPage from "./components/Public/LandingPage";
+
 // Auth Components
 import Login from "./components/Auth/Login";
 import Register from "./components/Auth/Registration";
@@ -42,7 +46,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   const user = JSON.parse(localStorage.getItem("user"));
 
   if (!token || !user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/login" replace />; // Updated to point to /login
   }
 
   if (!allowedRoles.includes(user.role)) {
@@ -58,8 +62,13 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<Login />} />
+        {/* ================= PUBLIC ROUTES ================= */}
+        <Route path="/" element={<PublicLayout />}>
+          <Route index element={<LandingPage />} />
+        </Route>
+
+        {/* ================= AUTH ROUTES ================= */}
+        <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
 
         {/* ================= ADMIN ROUTES ================= */}

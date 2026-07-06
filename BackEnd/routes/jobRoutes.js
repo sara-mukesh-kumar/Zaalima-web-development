@@ -14,12 +14,11 @@ const router = express.Router();
 // @route   GET /api/jobs
 // @desc    Get all open jobs with optional search/filters
 // @access  Private
-router.get("/", protect, async (req, res) => {
+router.get("/", async (req, res) => {
   try {
     const { search, skills, experienceLevel, page = 1, limit = 10 } = req.query;
     let queryCondition = { status: "open" };
 
-    // Search by title or description
     if (search) {
       queryCondition.$or = [
         { title: { $regex: search, $options: "i" } },
