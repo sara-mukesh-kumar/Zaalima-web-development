@@ -10,7 +10,8 @@ const menuItems = [
   { label: "System Audit Logs", path: "/admin/audit-logs", icon: "🛡️" },
   { label: "Reporting Dashboard", path: "/admin/analytics-report", icon: "📉" },
   { label: "AI Scoring Rules", path: "/admin/ai-control", icon: "🤖" },
-{ label: "Resume Controls", path: "/admin/resume-hub", icon: "🖨️" } ,
+  { label: "Templates Registry", path: "/admin/templates", icon: "📄" }, // <--- NEW LINE HERE
+  { label: "Resume Controls", path: "/admin/resume-hub", icon: "🖨️" },
 ];
 
 export default function AdminSidebar({ closeMobileMenu }) {

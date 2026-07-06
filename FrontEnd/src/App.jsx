@@ -18,6 +18,7 @@ import AdminCommunicationCenter from "./components/Admin/admincommunicationcente
 import AdminReporting from "./components/Admin/AdminReporting.jsx";
 import AiScoringControl from "./components/Admin/AiScoringControl";
 import ResumeTroubleshooting from "./components/Admin/ResumeTroubleshooting";
+import ResumeTemplatesRegistry from "./components/Admin/ResumeTemplatesRegistry";
 
 // Recruiter Components
 import RecruiterDashboard from "./components/Recruiter/RecruiterDashboard";
@@ -81,6 +82,7 @@ function App() {
           <Route path="analytics-report" element={<AdminReporting />} />
           <Route path="ai-control" element={<AiScoringControl />} />
           <Route path="resume-hub" element={<ResumeTroubleshooting />} />
+          <Route path="templates" element={<ResumeTemplatesRegistry />} />
         </Route>
 
         {/* ================= RECRUITER ROUTES ================= */}
