@@ -1,21 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import ApplicantApplicationModal from "./ApplicantApplyJob";
 
 const filters = ["All", "Entry-Level", "Mid-Level", "Senior-Level", "Lead/Manager"];
 
 const formatPostedDate = (dateValue) => {
   if (!dateValue) return "Recently posted";
-
   const postedDate = new Date(dateValue);
   if (Number.isNaN(postedDate.getTime())) return "Recently posted";
-
-  const diffInDays = Math.max(
-    0,
-    Math.floor((Date.now() - postedDate.getTime()) / (1000 * 60 * 60 * 24))
-  );
-
+  const diffInDays = Math.max(0, Math.floor((Date.now() - postedDate.getTime()) / (1000 * 60 * 60 * 24)));
   if (diffInDays === 0) return "Today";
   if (diffInDays === 1) return "1 day ago";
   return `${diffInDays} days ago`;
@@ -26,7 +20,7 @@ const mapJobFromApi = (job) => ({
   title: job.title || "Untitled role",
   company: job.recruiterId?.name || "Recruiting Team",
   recruiterEmail: job.recruiterId?.email || "",
-  location: "Location not specified",
+  location: job.location || "Remote",
   type: job.experienceLevel || "Experience not specified",
   match: "Open role",
   posted: formatPostedDate(job.createdAt),
@@ -36,38 +30,59 @@ const mapJobFromApi = (job) => ({
 
 function JobListings() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  
+  const initialSearch = searchParams.get("q") || "";
+
   const [jobs, setJobs] = useState([]);
   const [userProfile, setUserProfile] = useState(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [activeFilter, setActiveFilter] = useState("All");
   const [selectedJob, setSelectedJob] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // ==========================================
+  // Strict Auth Checker Function
+  // ==========================================
+  const checkAuthAndRedirect = () => {
+    const token = localStorage.getItem("token");
+    const user = localStorage.getItem("user");
+    if (!token || !user) {
+      // Agar token ya user missing hai, clear old corrupted data
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return false; // User is not authenticated
+    }
+    return true; // User is authenticated
+  };
+
   useEffect(() => {
     const fetchJobs = async () => {
       setIsLoading(true);
       try {
+        const isAuth = checkAuthAndRedirect();
         const token = localStorage.getItem("token");
+        const config = isAuth ? { headers: { Authorization: `Bearer ${token}` } } : {};
 
-        // 1. Jobs fetch (Public - No Token Required)
-        const response = await axios.get("http://localhost:5000/api/jobs");
+        // 1. Jobs fetch (Public)
+        const response = await axios.get("http://localhost:5000/api/jobs", config);
         const jobsList = response.data.jobs || [];
         setJobs(jobsList.map(mapJobFromApi));
 
-        // 2. Profile fetch (Optional - Only if logged in)
-        if (token) {
+        // 2. Profile fetch (Only if authenticated)
+        if (isAuth) {
           try {
             const profileResponse = await axios.get("http://localhost:5000/api/applicant/profile", {
               headers: { Authorization: `Bearer ${token}` },
             });
             setUserProfile(profileResponse.data);
           } catch (profileErr) {
-            console.warn("Guest user: Profile fetch skipped");
+            console.warn("Guest user or expired token: Profile fetch skipped");
           }
         }
       } catch (apiError) {
-        setError("Unable to load jobs.");
+        setError("Unable to load jobs. Please ensure backend is running.");
       } finally {
         setIsLoading(false);
       }
@@ -77,9 +92,13 @@ function JobListings() {
   }, []);
 
   const toggleSaveJob = async (jobId) => {
-    const token = localStorage.getItem("token");
-    if (!token) return;
+    if (!checkAuthAndRedirect()) {
+      alert("Please login first to save jobs!");
+      navigate("/login");
+      return;
+    }
 
+    const token = localStorage.getItem("token");
     const isCurrentlySaved = userProfile?.savedJobs?.includes(jobId);
     const method = isCurrentlySaved ? "delete" : "post";
 
@@ -127,7 +146,14 @@ function JobListings() {
           </label>
           <button
             className="w-fit rounded-xl border border-blue-200 px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50 cursor-pointer"
-            onClick={() => navigate("/applicant/savedjobs")}
+            onClick={() => {
+              if (!checkAuthAndRedirect()) {
+                alert("Please login to view saved jobs!");
+                navigate("/login");
+              } else {
+                navigate("/applicant/savedjobs");
+              }
+            }}
             type="button"
           >
             Saved Jobs
@@ -248,7 +274,7 @@ function JobListings() {
                     </p>
 
                     <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-bold text-slate-500">
-                      <span className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5">{job.location || "Remote"}</span>
+                      <span className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5">{job.location}</span>
                       <span className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5">{job.type}</span>
                       <span className="rounded-lg bg-slate-50 border border-slate-100 px-2 py-1.5">{job.posted}</span>
                     </div>
@@ -287,12 +313,12 @@ function JobListings() {
                     <button
                       className="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2.5 text-xs font-bold text-white transition-all cursor-pointer"
                       onClick={() => {
-                        const token = localStorage.getItem("token");
-                        if (!token) {
-                          alert("Please login to apply!");
-                          navigate("/login"); // User login par jayega
+                        // STRICT AUTH CHECK HERE
+                        if (!checkAuthAndRedirect()) {
+                          alert("Please login first to apply for this job!");
+                          navigate("/login");
                         } else {
-                          setSelectedJob(job); // Login hai to modal khulega
+                          setSelectedJob(job);
                         }
                       }}
                       type="button"
@@ -301,7 +327,7 @@ function JobListings() {
                     </button>
                     <button
                       className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600 active:scale-[0.98] transition-all cursor-pointer"
-                      onClick={() => navigate("/applicant/jobDetails", { state: { job } })}
+                      onClick={() => navigate("/job-details", { state: { job } })}
                       type="button"
                     >
                       View Details

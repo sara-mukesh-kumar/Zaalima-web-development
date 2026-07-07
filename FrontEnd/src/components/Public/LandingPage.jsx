@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import HeroSection from "./HeroSection";
 
 export default function LandingPage() {
   const [search, setSearch] = useState("");
@@ -9,54 +8,36 @@ export default function LandingPage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    // Redirect to job listing with search params
-    navigate(`/applicant/joblisting?q=${search}&loc=${location}`);
+    const query = location ? `${search} ${location}`.trim() : search;
+    // Redirecting to PUBLIC jobs page
+    navigate(`/jobs?q=${encodeURIComponent(query)}`);
+  };
+
+  const handleChipClick = (chipName) => {
+    navigate(`/jobs?q=${encodeURIComponent(chipName)}`);
   };
 
   return (
     <div className="w-full">
-      {/* 🌟 Hero Section */}
-      <section className="bg-gradient-to-b from-blue-600 to-blue-700 py-16 px-4">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
-          <h1 className="text-4xl md:text-5xl font-extrabold text-white">
-            Find your dream job now
+      <section className="bg-gradient-to-r from-blue-700 to-blue-900 py-20 px-4">
+        <div className="max-w-5xl mx-auto text-center space-y-8">
+          <h1 className="text-4xl md:text-6xl font-extrabold text-white leading-tight">
+            Find your dream job <br /> <span className="text-blue-300">without the struggle</span>
           </h1>
-          <p className="text-blue-100 text-lg">
-            5 lakh+ jobs for you to explore
+          <p className="text-blue-100 text-lg md:text-xl font-medium">
+            Join 5 lakh+ professionals using our AI-powered ATS to find the perfect fit.
           </p>
 
-          {/* 🔍 Master Search Bar */}
-          <form 
-            onSubmit={handleSearch}
-            className="bg-white p-2 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2 items-center"
-          >
-            <input
-              type="text"
-              placeholder="Enter skills / designations / companies"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="flex-1 w-full px-4 py-3 rounded-xl border-none focus:ring-0 focus:outline-none text-gray-700"
-            />
-            <div className="h-6 w-[1px] bg-gray-300 hidden md:block"></div>
-            <input
-              type="text"
-              placeholder="Enter location"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              className="w-full md:w-48 px-4 py-3 rounded-xl border-none focus:ring-0 focus:outline-none text-gray-700"
-            />
-            <button 
-              type="submit"
-              className="w-full md:w-auto bg-blue-600 text-white font-bold px-8 py-3 rounded-xl hover:bg-blue-700 transition"
-            >
-              Search
-            </button>
+          <form onSubmit={handleSearch} className="bg-white p-3 rounded-2xl shadow-2xl flex flex-col md:flex-row gap-2 max-w-3xl mx-auto">
+            <input type="text" placeholder="Skills, Designations, Companies" value={search} onChange={(e) => setSearch(e.target.value)} className="flex-1 w-full px-4 py-3 rounded-xl border border-gray-100 focus:outline-none" />
+            <div className="w-[1px] bg-gray-200 hidden md:block"></div>
+            <input type="text" placeholder="Location" value={location} onChange={(e) => setLocation(e.target.value)} className="w-full md:w-40 px-4 py-3 rounded-xl border border-gray-100 focus:outline-none" />
+            <button type="submit" className="bg-blue-600 text-white font-bold px-8 py-3 rounded-xl hover:bg-blue-700 transition w-full md:w-auto cursor-pointer">Search</button>
           </form>
 
-          {/* 🏷️ Quick Chips */}
           <div className="flex flex-wrap justify-center gap-3 mt-4">
             {["Remote", "MNC", "Fresher", "Engineering", "Startup"].map((chip) => (
-              <span key={chip} className="px-4 py-1.5 bg-blue-500/30 text-white text-xs font-medium rounded-full cursor-pointer hover:bg-blue-500/50">
+              <span key={chip} onClick={() => handleChipClick(chip)} className="px-4 py-1.5 bg-blue-500/30 text-white text-xs font-medium rounded-full cursor-pointer hover:bg-blue-500/50 transition-all">
                 {chip}
               </span>
             ))}
@@ -64,13 +45,16 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 🚀 Placeholder for Companies/Jobs Section */}
-      <section className="py-12 max-w-6xl mx-auto px-4">
-        <div className="bg-gray-100 h-64 rounded-3xl flex items-center justify-center border-2 border-dashed border-gray-300">
-           <p className="text-gray-400 font-medium">Coming Next: Featured Jobs & Top Companies Carousel</p>
+      <section className="py-16 text-center max-w-6xl mx-auto px-4">
+        <h2 className="text-2xl font-bold text-gray-800">Top companies hiring now</h2>
+        <div className="mt-8 flex flex-wrap justify-center gap-10 opacity-60">
+          <span className="text-2xl font-black">Google</span> 
+          <span className="text-2xl font-black">Microsoft</span> 
+          <span className="text-2xl font-black">Amazon</span>
+          <span className="text-2xl font-black">Meta</span>
+          <span className="text-2xl font-black">Netflix</span>
         </div>
       </section>
     </div>
   );
 }
-

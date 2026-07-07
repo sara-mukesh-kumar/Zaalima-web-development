@@ -12,13 +12,14 @@ const router = express.Router();
  */
 
 // @route   GET /api/jobs
-// @desc    Get all open jobs with optional search/filters
-// @access  Private
+// @desc    Get all open jobs with optional search/filters (PUBLIC ROUTE)
+// @access  Public
 router.get("/", async (req, res) => {
   try {
     const { search, skills, experienceLevel, page = 1, limit = 10 } = req.query;
     let queryCondition = { status: "open" };
 
+    // Search by title or description
     if (search) {
       queryCondition.$or = [
         { title: { $regex: search, $options: "i" } },
@@ -73,7 +74,6 @@ router.get("/:id", protect, async (req, res) => {
       return res.status(404).json({ message: "Job not found" });
     }
 
-    // Get application statistics for this job
     const applicationStats = await Application.aggregate([
       { $match: { jobId: job._id } },
       {
@@ -84,7 +84,6 @@ router.get("/:id", protect, async (req, res) => {
       }
     ]);
 
-    // Check if current user has applied
     let hasApplied = false;
     let applicationStatus = null;
 
@@ -119,18 +118,12 @@ router.get("/:id", protect, async (req, res) => {
  * ============================================
  */
 
-// @route   POST /api/jobs
-// @desc    Create a new job (ONLY Recruiters or Admins)
-// @access  Private
 router.post("/", protect, authorize("recruiter", "admin"), async (req, res) => {
   try {
     const { title, description, requiredSkills, experienceLevel, location, salary } = req.body;
 
-    // Validation
     if (!title || !description || !requiredSkills || requiredSkills.length === 0) {
-      return res.status(400).json({ 
-        message: "Title, description, and at least one skill are required" 
-      });
+      return res.status(400).json({ message: "Title, description, and at least one skill are required" });
     }
 
     const job = await Job.create({
@@ -151,9 +144,6 @@ router.post("/", protect, authorize("recruiter", "admin"), async (req, res) => {
   }
 });
 
-// @route   PUT /api/jobs/:id
-// @desc    Update job details (Recruiter can update own jobs, Admin can update any)
-// @access  Private
 router.put("/:id", protect, authorize("recruiter", "admin"), async (req, res) => {
   try {
     let job = await Job.findById(req.params.id);
@@ -162,7 +152,6 @@ router.put("/:id", protect, authorize("recruiter", "admin"), async (req, res) =>
       return res.status(404).json({ message: "Job not found" });
     }
 
-    // Authorization check: Recruiter can only update own jobs
     if (req.user.role === "recruiter" && job.recruiterId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Not authorized to update this job" });
     }
@@ -185,9 +174,6 @@ router.put("/:id", protect, authorize("recruiter", "admin"), async (req, res) =>
   }
 });
 
-// @route   DELETE /api/jobs/:id
-// @desc    Delete a job (Recruiter can delete own, Admin can delete any)
-// @access  Private
 router.delete("/:id", protect, authorize("recruiter", "admin"), async (req, res) => {
   try {
     const job = await Job.findById(req.params.id);
@@ -196,14 +182,11 @@ router.delete("/:id", protect, authorize("recruiter", "admin"), async (req, res)
       return res.status(404).json({ message: "Job not found" });
     }
 
-    // Authorization check
     if (req.user.role === "recruiter" && job.recruiterId.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: "Not authorized to delete this job" });
     }
 
-    // Delete all applications for this job
     await Application.deleteMany({ jobId: job._id });
-
     await Job.findByIdAndDelete(req.params.id);
 
     res.status(200).json({ message: "Job deleted successfully" });
