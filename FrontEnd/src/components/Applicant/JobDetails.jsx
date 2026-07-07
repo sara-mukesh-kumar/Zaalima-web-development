@@ -51,7 +51,6 @@ function JobDetails() {
   const [isSaved, setIsSaved] = useState(false);
   const [savingLoading, setSavingLoading] = useState(false);
 
-  const token = localStorage.getItem("token");
   const receivedJob = location.state?.job;
 
   const job = receivedJob ? {
@@ -81,8 +80,23 @@ function JobDetails() {
 
   const jobId = job.id || job._id;
 
+  // ==========================================
+  // Strict Auth Checker Function
+  // ==========================================
+  const checkAuthAndRedirect = () => {
+    const token = localStorage.getItem("token");
+    const user = localStorage.getItem("user");
+    if (!token || !user) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return false; 
+    }
+    return true; 
+  };
+
   useEffect(() => {
     const checkIfSaved = async () => {
+      const token = localStorage.getItem("token");
       if (!token || !jobId) return;
       try {
         const savedRes = await fetch("http://localhost:5000/api/applicant/saved-jobs", {
@@ -98,10 +112,16 @@ function JobDetails() {
       }
     };
     checkIfSaved();
-  }, [jobId, token]);
+  }, [jobId]);
 
   const handleSaveToggle = async () => {
-    if (!token || !jobId) return;
+    if (!checkAuthAndRedirect()) {
+      alert("Please login first to save jobs!");
+      navigate("/login");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
     setSavingLoading(true);
     try {
       const method = isSaved ? "DELETE" : "POST";
@@ -119,95 +139,108 @@ function JobDetails() {
     }
   };
 
+  const handleApplyClick = () => {
+    if (!checkAuthAndRedirect()) {
+      alert("Please login first to apply for this job!");
+      navigate("/login");
+    } else {
+      setApplicationOpen(true);
+    }
+  };
+
   return (
-    <div className="text-slate-900">
-        <button
-          className="mb-5 text-sm font-bold text-blue-700 transition hover:text-blue-900"
-          onClick={() => navigate("/applicant/joblisting")}
-          type="button"
-        >
-          Back to job listings
-        </button>
+    <div className="text-slate-900 max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      {/* 🚀 FIXED: Route now points to the public /jobs page */}
+      <button
+        className="mb-5 text-sm font-bold text-blue-700 transition hover:text-blue-900 cursor-pointer flex items-center gap-2"
+        onClick={() => navigate("/jobs")}
+        type="button"
+      >
+        ← Back to job listings
+      </button>
 
-        <section className="rounded-3xl bg-gradient-to-br from-white to-blue-50 p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="text-sm font-bold uppercase tracking-wider text-blue-600">{job.company}</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h2>
-              <div className="mt-5 flex flex-wrap gap-2 text-sm text-slate-600">
-                {[job.location, job.type, job.salary, job.experience].map((item) => (
-                  <span className="rounded-full bg-white px-4 py-2 shadow-sm" key={item}>{item}</span>
-                ))}
-              </div>
+      <section className="rounded-3xl bg-gradient-to-br from-white to-blue-50 p-6 shadow-sm sm:p-8 border border-blue-100">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-sm font-bold uppercase tracking-wider text-blue-600">{job.company}</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{job.title}</h2>
+            <div className="mt-5 flex flex-wrap gap-2 text-sm text-slate-600">
+              {[job.location, job.type, job.salary, job.experience].map((item) => (
+                <span className="rounded-full bg-white px-4 py-2 shadow-sm border border-slate-100" key={item}>{item}</span>
+              ))}
             </div>
-            <span className="w-fit rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white">{job.match}</span>
           </div>
-        </section>
-
-        <section className="mt-6 grid gap-4 sm:grid-cols-2">
-          <article className="rounded-2xl bg-white p-5 shadow-sm">
-            <p className="text-sm font-semibold text-slate-500">Posted</p>
-            <p className="mt-2 text-2xl font-bold text-blue-600">{job.postedDate}</p>
-          </article>
-          <article className="rounded-2xl bg-white p-5 shadow-sm">
-            <p className="text-sm font-semibold text-slate-500">Applicants</p>
-            <p className="mt-2 text-2xl font-bold text-emerald-600">{job.applicants}</p>
-          </article>
-        </section>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
-          <div className="space-y-6">
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
-              <p className="text-sm font-bold uppercase tracking-wider text-blue-600">Overview</p>
-              <h3 className="mt-1 text-xl font-bold">Job Description</h3>
-              <p className="mt-4 leading-7 text-slate-600">{job.description}</p>
-            </section>
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
-              <h3 className="text-xl font-bold">Responsibilities</h3>
-              <DetailList items={job.responsibilities} />
-            </section>
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
-              <h3 className="text-xl font-bold">Requirements</h3>
-              <DetailList items={job.requirements} />
-            </section>
-          </div>
-
-          <aside className="space-y-6">
-            <section className="rounded-2xl bg-white p-6 shadow-sm">
-              <h3 className="text-xl font-bold">Required Skills</h3>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {job.skills.map((skill) => (
-                  <span className="rounded-full bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700" key={skill}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
-            </section>
-            <section className="rounded-2xl bg-white p-6 shadow-sm lg:sticky lg:top-6">
-              <h3 className="font-bold">Interested in this role?</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-500">Your profile is a strong match for this opportunity.</p>
-              <button
-                className="mt-5 w-full rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 cursor-pointer"
-                onClick={() => setApplicationOpen(true)}
-                type="button"
-              >
-                Apply Now
-              </button>
-              <button
-                className={`mt-3 w-full rounded-xl border px-6 py-3 font-semibold transition cursor-pointer ${
-                  isSaved
-                    ? "border-amber-400 bg-amber-50 text-amber-700"
-                    : "border-slate-300 text-slate-700 hover:bg-slate-100"
-                }`}
-                onClick={handleSaveToggle}
-                disabled={savingLoading}
-                type="button"
-              >
-                {isSaved ? "Saved ⭐" : "Save Job"}
-              </button>
-            </section>
-          </aside>
+          <span className="w-fit rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-md shadow-blue-200">{job.match}</span>
         </div>
+      </section>
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-2">
+        <article className="rounded-2xl bg-white p-5 shadow-sm border border-slate-100">
+          <p className="text-sm font-semibold text-slate-500">Posted</p>
+          <p className="mt-2 text-2xl font-bold text-blue-600">{job.postedDate}</p>
+        </article>
+        <article className="rounded-2xl bg-white p-5 shadow-sm border border-slate-100">
+          <p className="text-sm font-semibold text-slate-500">Applicants</p>
+          <p className="mt-2 text-2xl font-bold text-emerald-600">{job.applicants}</p>
+        </article>
+      </section>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-6">
+          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+            <p className="text-sm font-bold uppercase tracking-wider text-blue-600">Overview</p>
+            <h3 className="mt-1 text-xl font-bold">Job Description</h3>
+            <p className="mt-4 leading-7 text-slate-600">{job.description}</p>
+          </section>
+          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+            <h3 className="text-xl font-bold">Responsibilities</h3>
+            <DetailList items={job.responsibilities} />
+          </section>
+          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+            <h3 className="text-xl font-bold">Requirements</h3>
+            <DetailList items={job.requirements} />
+          </section>
+        </div>
+
+        <aside className="space-y-6">
+          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100">
+            <h3 className="text-xl font-bold">Required Skills</h3>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {job.skills.map((skill) => (
+                <span className="rounded-full bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700" key={skill}>
+                  {skill}
+                </span>
+              ))}
+            </div>
+          </section>
+          
+          <section className="rounded-2xl bg-white p-6 shadow-sm border border-slate-100 lg:sticky lg:top-24">
+            <h3 className="font-bold text-xl">Interested in this role?</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">Log in to apply and track your application status.</p>
+            
+            <button
+              className="mt-5 w-full rounded-xl bg-blue-600 px-6 py-3.5 font-bold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700 cursor-pointer"
+              onClick={handleApplyClick}
+              type="button"
+            >
+              Apply Now
+            </button>
+            <button
+              className={`mt-3 w-full rounded-xl border px-6 py-3.5 font-bold transition cursor-pointer ${
+                isSaved
+                  ? "border-amber-400 bg-amber-50 text-amber-700"
+                  : "border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400"
+              }`}
+              onClick={handleSaveToggle}
+              disabled={savingLoading}
+              type="button"
+            >
+              {isSaved ? "Saved ⭐" : "Save Job ☆"}
+            </button>
+          </section>
+        </aside>
+      </div>
+
       {applicationOpen && (
         <ApplicantApplicationModal job={job} onClose={() => setApplicationOpen(false)} />
       )}

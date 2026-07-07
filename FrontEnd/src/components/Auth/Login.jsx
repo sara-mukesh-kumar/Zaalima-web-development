@@ -40,9 +40,15 @@ const Login = () => {
     <div className="flex min-h-screen bg-slate-50 font-sans">
       
       {/* Left Side - Branding (Hidden on mobile) */}
-      <div className="hidden lg:flex flex-col justify-center items-center flex-1 bg-gradient-to-br from-blue-900 to-blue-600 text-white p-12 text-center">
-        <h1 className="text-5xl font-extrabold mb-4 tracking-tight">Nexus ATS</h1>
-        <p className="text-lg text-blue-100 max-w-md leading-relaxed">
+      <div className="hidden lg:flex flex-col justify-center items-center flex-1 bg-gradient-to-br from-blue-900 to-blue-600 text-white p-12 text-center relative overflow-hidden">
+        {/* Decorative elements */}
+        <div className="absolute top-0 right-0 -translate-y-12 translate-x-1/3 w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
+        <div className="absolute bottom-0 left-0 translate-y-1/3 -translate-x-1/3 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl"></div>
+        
+        <h1 className="text-5xl font-extrabold mb-4 tracking-tight z-10 flex items-center gap-3">
+          <span className="text-6xl">🤖</span> AI-ATS
+        </h1>
+        <p className="text-lg text-blue-100 max-w-md leading-relaxed z-10">
           The AI-Powered platform streamlining the recruitment lifecycle. Find top talent or your dream job today.
         </p>
       </div>
@@ -51,7 +57,7 @@ const Login = () => {
       <div className="flex flex-col justify-center items-center flex-1 p-8 bg-white shadow-2xl lg:shadow-none">
         <div className="w-full max-w-md">
           <h2 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h2>
-          <p className="text-slate-500 mb-8">Please enter your details to sign in.</p>
+          <p className="text-slate-500 mb-8">Please enter your details to sign in to your account.</p>
 
           {/* Error Message */}
           {error && (
@@ -69,7 +75,7 @@ const Login = () => {
                 onChange={(e) => setEmail(e.target.value)} 
                 required 
                 placeholder="john@example.com"
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
             
@@ -81,25 +87,28 @@ const Login = () => {
                 onChange={(e) => setPassword(e.target.value)} 
                 required 
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
               />
             </div>
 
             <button 
               type="submit" 
               disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors mt-4 disabled:opacity-70 flex justify-center items-center"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md shadow-blue-600/20 transition-colors mt-6 disabled:opacity-70 flex justify-center items-center cursor-pointer"
             >
               {loading ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
-          <p className="text-center mt-8 text-sm text-slate-500">
-            Don't have an account?{" "}
-            <Link to="/register" className="text-blue-600 font-semibold hover:underline">
-              Create an account
-            </Link>
-          </p>
+          {/* 🚀 Registration Link explicitly styled for easy switching */}
+          <div className="mt-10 text-center bg-slate-50 p-4 rounded-xl border border-slate-100">
+            <p className="text-sm text-slate-600">
+              Don't have an account?{" "}
+              <Link to="/register" className="text-blue-700 font-extrabold hover:underline ml-1">
+                Register here
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

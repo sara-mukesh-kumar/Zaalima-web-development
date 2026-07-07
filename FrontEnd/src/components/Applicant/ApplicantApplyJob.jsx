@@ -82,6 +82,14 @@ function ApplicantApplicationModal({ job, onClose }) {
 
   const submitApplication = async (event) => {
     if (event) event.preventDefault();
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+        alert("Session expired! Please login again.");
+        window.location.href = "/login";
+        return;
+    }
+
     setIsSubmitting(true);
     setError("");
 
