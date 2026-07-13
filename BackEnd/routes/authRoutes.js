@@ -5,8 +5,10 @@ import { protect, authorize } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
+const generateToken = (id, tokenVersion = 0) => {
+  return jwt.sign({ id, tokenVersion }, process.env.JWT_SECRET, {
+    expiresIn: "30d"
+  });
 };
 
 // @route POST /api/auth/register
@@ -28,7 +30,7 @@ router.post("/register", async (req, res) => {
       name: user.name,
       email: user.email,
       role: user.role,
-      token: generateToken(user._id),
+      token: generateToken(user._id, user.tokenVersion)
     });
   } catch (error) {
     console.log("🔥 BACKEND CRASH ERROR:", error);
@@ -49,7 +51,7 @@ router.post("/login", async (req, res) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id),
+        token: generateToken(user._id, user.tokenVersion)
       });
     } else {
       res.status(401).json({ message: "Invalid email or password" });
@@ -57,6 +59,23 @@ router.post("/login", async (req, res) => {
   } catch (error) {
     console.log("🔥 BACKEND CRASH ERROR:", error);
     res.status(500).json({ message: "Server error", error: error.message });
+  }
+});
+
+// @route POST /api/auth/logout
+router.post("/logout", protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
+    await user.save();
+
+    res.status(200).json({ message: "Logout successful" });
+  } catch (error) {
+    res.status(500).json({ message: "Logout failed", error: error.message });
   }
 });
 

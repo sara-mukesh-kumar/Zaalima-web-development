@@ -53,7 +53,8 @@ router.put("/profile", protect, authorize("applicant"), async (req, res) => {
       "experience",
       "education",
       "privacy",
-      "alerts"
+      "alerts",
+      "resumeUrl"
     ];
 
     fieldsToUpdate.forEach((field) => {

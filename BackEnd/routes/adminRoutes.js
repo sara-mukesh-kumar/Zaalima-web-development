@@ -126,6 +126,15 @@ router.post("/broadcast", protect, authorize("admin"), async (req, res) => {
   }
 });
 
+router.get("/broadcast", protect, async (req, res) => {
+  try {
+    const broadcasts = await Broadcast.find().populate("senderId", "name email").sort({ createdAt: -1 });
+    res.json({ success: true, broadcasts });
+  } catch (error) {
+    res.status(500).json({ message: "Server log verification check error tracing history", error: error.message });
+  }
+});
+
 router.get("/broadcasts", protect, async (req, res) => {
   try {
     const broadcasts = await Broadcast.find().populate("senderId", "name email").sort({ createdAt: -1 });
@@ -210,6 +219,38 @@ router.patch("/users/:id/role", protect, authorize("admin"), async (req, res) =>
   }
 });
 
+router.patch("/users/:id", protect, authorize("admin"), async (req, res) => {
+  try {
+    const { role, status } = req.body;
+    const updates = {};
+    if (role) updates.role = role;
+    if (status) updates.status = status;
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: "No valid fields provided for update" });
+    }
+
+    const user = await User.findByIdAndUpdate(req.params.id, updates, { new: true }).select("-password");
+    if (!user) return res.status(404).json({ message: "User record lookup mismatch" });
+
+    const actionDetails = [];
+    if (role) actionDetails.push(`role changed to ${role}`);
+    if (status) actionDetails.push(`status changed to ${status}`);
+
+    const logEntry = new AuditLog({
+      action: "USER_UPDATED",
+      details: `Admin updated user [${user.email}]: ${actionDetails.join("; ")}`,
+      performedBy: req.user._id,
+      ipAddress: req.ip
+    });
+    await logEntry.save();
+
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: "Server error updating user", error: error.message });
+  }
+});
+
 router.delete("/users/:id", protect, authorize("admin"), async (req, res) => {
   try {
     const user = await User.findById(req.params.id);
@@ -255,6 +296,37 @@ router.patch("/jobs/:id/status", protect, authorize("admin"), async (req, res) =
     res.json(job);
   } catch (error) {
     res.status(500).json({ message: "Job metadata pipeline transformation fault", error: error.message });
+  }
+});
+
+router.patch("/jobs/:id", protect, authorize("admin"), async (req, res) => {
+  try {
+    const allowedUpdates = ["title", "description", "requiredSkills", "experienceLevel", "location", "salary", "status"];
+    const updates = {};
+
+    allowedUpdates.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    });
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({ message: "No valid fields provided for update" });
+    }
+
+    const job = await Job.findByIdAndUpdate(req.params.id, updates, { new: true });
+    if (!job) return res.status(404).json({ message: "Job document reference empty" });
+
+    const logEntry = new AuditLog({
+      action: "JOB_UPDATED",
+      details: `Admin updated job record [${job.title}] with fields: ${Object.keys(updates).join(", ")}`,
+      performedBy: req.user._id,
+      ipAddress: req.ip
+    });
+    await logEntry.save();
+    res.json(job);
+  } catch (error) {
+    res.status(500).json({ message: "Job update pipeline execution fault", error: error.message });
   }
 });
 

@@ -11,6 +11,9 @@ export const protect = async (req, res, next) => {
       
       // Attach user to the request object
       req.user = await User.findById(decoded.id).select("-password");
+      if (!req.user || decoded.tokenVersion !== req.user.tokenVersion) {
+        return res.status(401).json({ message: "Not authorized, token invalidated" });
+      }
       next();
     } catch (error) {
       return res.status(401).json({ message: "Not authorized, token failed" });

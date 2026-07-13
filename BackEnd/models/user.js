@@ -21,6 +21,7 @@ const userSchema = new mongoose.Schema(
     resumeUrl: { type: String }, // General profile resume
     designation: { type: String, default: "Applicant" },
     location: { type: String, default: "" },
+    tokenVersion: { type: Number, default: 0 },
     summary: { type: String, default: "" },
     experience: [{
       company: { type: String },
