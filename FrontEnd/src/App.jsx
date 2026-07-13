@@ -102,6 +102,8 @@ function App() {
           <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<ApplicantDashboard />} />
           <Route path="profile" element={<ApplicantProfile />} />
+          <Route path="joblisting" element={<JobListings />} />
+          <Route path="jobDetails" element={<JobDetails />} />
           <Route path="tracker" element={<ApplicationTracker />} />
           <Route path="resumeupload" element={<DocumentVault />} />
           <Route path="savedjobs" element={<SavedJobs />} />
